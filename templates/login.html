@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — Умный счётчик</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+    <main class="login-card">
+        <div class="brand-icon">УС</div>
+        <h1>Умный счётчик</h1>
+        <p class="subtitle">Контроль потребления коммунальных ресурсов</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="post">
+            <label for="username">Логин</label>
+            <input id="username" name="username" required autocomplete="username">
+
+            <label for="password">Пароль</label>
+            <input id="password" name="password" type="password"
+                   required autocomplete="current-password">
+
+            <button type="submit" class="button">Войти</button>
+        </form>
+
+        <p class="hint">Информационная система учёта воды и тепла</p>
+    </main>
+</body>
+</html>

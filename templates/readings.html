@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Показания — Умный счётчик</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .readings-page {
+            padding-bottom: 40px;
+        }
+
+        .readings-intro {
+            margin-bottom: 25px;
+        }
+
+        .readings-intro p:last-child {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .reading-form {
+            display: grid;
+            gap: 13px;
+            max-width: 520px;
+        }
+
+        .reading-form label {
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        .reading-form input,
+        .reading-form select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #dbe3ee;
+            border-radius: 12px;
+            background: #fff;
+            font-size: 15px;
+        }
+
+        .reading-form input:focus,
+        .reading-form select:focus {
+            outline: none;
+            border-color: #647fe8;
+            box-shadow: 0 0 0 3px rgba(100, 127, 232, 0.12);
+        }
+
+        .form-hint {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-top: -5px;
+        }
+
+        .history-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .history-heading h2 {
+            margin: 0;
+        }
+
+        .history-badge {
+            padding: 7px 12px;
+            border-radius: 20px;
+            background: #eef2ff;
+            color: #4f46e5;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .readings-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 650px;
+        }
+
+        .readings-table th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .readings-table td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #edf1f6;
+            vertical-align: middle;
+        }
+
+        .readings-table tbody tr {
+            transition: background 0.2s;
+        }
+
+        .readings-table tbody tr:hover {
+            background: #f8faff;
+        }
+
+        .row-number {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .resource-name {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .meter-number {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .apartment-label {
+            display: inline-block;
+            background: #f1f5f9;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .reading-value {
+            font-weight: 700;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+
+        .consumption-value {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #047857;
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .date-value {
+            color: #64748b;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 35px 15px;
+            color: #64748b;
+        }
+
+        .empty-history strong {
+            display: block;
+            color: #334155;
+            font-size: 17px;
+            margin-bottom: 8px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .readings-table {
+                min-width: 600px;
+            }
+
+            .history-heading {
+                align-items: flex-start;
+            }
+
+            .reading-form {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('dashboard') }}">Умный счётчик</a>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}">Главная</a>
+            <a href="{{ url_for('readings') }}">Показания</a>
+            <a href="{{ url_for('logout') }}">Выйти</a>
+        </nav>
+    </header>
+
+    <main class="container readings-page">
+
+        <section class="welcome readings-intro">
+            <p class="eyebrow">УЧЁТ КОММУНАЛЬНЫХ РЕСУРСОВ</p>
+            <h1>Показания приборов учёта</h1>
+            <p>
+                Передача новых показаний, контроль расхода
+                и просмотр истории потребления.
+            </p>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% if user["role"] == "resident" %}
+            <section class="panel">
+                <h2>Передать показания</h2>
+
+                <p class="form-hint">
+                    Укажите прибор учёта, актуальное значение и дату снятия показаний.
+                </p>
+
+                <form method="post" class="reading-form">
+
+                    <label for="meter_id">Прибор учёта</label>
+
+                    <select id="meter_id" name="meter_id" required>
+                        {% for meter in meters %}
+                            <option value="{{ meter['id'] }}">
+                                {{ meter["resource_type"] }}
+                                — № {{ meter["meter_number"] }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="value">Текущее показание</label>
+
+                    <input
+                        id="value"
+                        name="value"
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder="Введите значение"
+                        required
+                    >
+
+                    <label for="reading_date">Дата снятия показания</label>
+
+                    <input
+                        id="reading_date"
+                        name="reading_date"
+                        type="date"
+                        max="{{ today }}"
+                        value="{{ today }}"
+                        required
+                    >
+
+                    <button class="button" type="submit">
+                        Сохранить показание
+                    </button>
+                </form>
+            </section>
+        {% endif %}
+
+        <section class="panel">
+
+            <div class="history-heading">
+                <h2>История показаний</h2> 
+<a href="{{ url_for('export_readings') }}" class="export-button">
+    <span>↓</span>
+    Экспортировать CSV
+</a>
+
+
+                {% if history %}
+                    <span class="history-badge">
+                        Записей: {{ history|length }}
+                    </span>
+                {% endif %}
+            </div>
+
+            {% if history %}
+
+                <div class="table-wrapper">
+                    <table class="readings-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Ресурс / прибор</th>
+
+                                {% if user["role"] == "employee" %}
+                                    <th>Квартира</th>
+                                {% endif %}
+
+                                <th>Показание</th>
+                                <th>Расход</th>
+                                <th>Дата</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for row in history %}
+                                <tr>
+                                    <td class="row-number">
+                                        {{ loop.index }}
+                                    </td>
+
+                                    <td>
+                                        <div class="resource-name">
+                                            {{ row["resource_type"] }}
+                                        </div>
+
+                                        <div class="meter-number">
+                                            Прибор № {{ row["meter_number"] }}
+                                        </div>
+                                    </td>
+
+                                    {% if user["role"] == "employee" %}
+                                        <td>
+                                            <span class="apartment-label">
+                                                Квартира №
+                                                {{ row["apartment_number"] }}
+                                            </span>
+                                        </td>
+                                    {% endif %}
+
+                                    <td>
+                                        <span class="reading-value">
+                                            {{ row["value"] }}
+                                            {{ row["unit"] }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {% if row["consumption"] is not none %}
+                                            <span class="consumption-value">
+                                                +{{ row["consumption"] }}
+                                                {{ row["unit"] }}
+                                            </span>
+                                        {% else %}
+                                            <span class="muted">—</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <span class="date-value">
+                                            {{ row["reading_date"] }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+
+                <div class="empty-history">
+                    <strong>История пока пуста</strong>
+                    Здесь будут отображаться переданные показания приборов учёта.
+                </div>
+
+            {% endif %}
+        </section>
+
+    </main>
+</body>
+</html>

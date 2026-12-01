@@ -1,0 +1,583 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главная — Умный счётчик</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .dashboard {
+            padding-bottom: 45px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            padding: 21px 23px;
+            background: #ffffff;
+            border: 1px solid #e6e7e0;
+            border-radius: 15px;
+            box-shadow: 0 4px 16px rgba(45, 55, 47, 0.035);
+        }
+
+        .summary-label {
+            color: #788078;
+            font-size: 13px;
+            margin-bottom: 9px;
+        }
+
+        .summary-number {
+            color: #3c4d42;
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .summary-caption {
+            color: #899189;
+            font-size: 12px;
+            margin-top: 7px;
+        }
+
+        .dashboard-heading {
+            margin-bottom: 18px;
+        }
+
+        .dashboard-heading h2 {
+            margin-bottom: 5px;
+        }
+
+        .dashboard-heading p {
+            margin: 0;
+            color: #788078;
+        }
+
+        .meter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+        }
+
+        .meter-card {
+            padding: 23px;
+            border-radius: 15px;
+            border: 1px solid #e6e7e0;
+            background: #ffffff;
+        }
+
+        .meter-card::before {
+            background: linear-gradient(90deg, #718574, #bdcbbd) !important;
+        }
+
+        .meter-card:hover {
+            border-color: #d1dbd1;
+        }
+
+        .meter-card .eyebrow {
+            color: #849084;
+        }
+
+        .meter-card h3 {
+            color: #39463d;
+            margin: 8px 0 12px;
+        }
+
+        .meter-number-label {
+            color: #858d85;
+            font-size: 12px;
+        }
+
+        .meter-reading {
+            margin: 18px 0 6px;
+            font-size: 30px;
+            font-weight: 700;
+            color: #52685a;
+            line-height: 1.2;
+        }
+
+        .meter-reading span {
+            font-size: 15px;
+            font-weight: 400;
+            color: #7b857c;
+        }
+
+        .meter-date {
+            font-size: 13px;
+            color: #788078;
+            margin-bottom: 16px;
+        }
+
+        .consumption-box {
+            padding: 13px 14px;
+            background: #edf2ed;
+            border-radius: 11px;
+            margin-top: 15px;
+        }
+
+        .consumption-title {
+            color: #788678;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .consumption-number {
+            color: #526b56;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .consumption-empty {
+            color: #828a82;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .meter-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #edf0eb;
+        }
+
+        .meter-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #637763;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: #829482;
+            border-radius: 50%;
+        }
+
+        .dashboard-notice {
+            margin-top: 28px;
+            padding: 25px;
+            border: 1px solid #e0e5dc;
+            border-radius: 15px;
+            background: linear-gradient(120deg, #edf2eb, #f7f8f5);
+        }
+
+        .dashboard-notice h2 {
+            margin: 0 0 9px;
+            color: #39463d;
+            font-size: 20px;
+        }
+
+        .dashboard-notice p {
+            color: #727c73;
+            line-height: 1.6;
+            margin: 0 0 18px;
+        }
+
+        .dashboard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .dashboard-section {
+            margin-top: 30px;
+        }
+
+        .no-meters {
+            padding: 25px;
+            border-radius: 13px;
+            background: #ffffff;
+            color: #788078;
+            border: 1px solid #e6e7e0;
+        }
+
+        @media (max-width: 750px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 480px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-card {
+                padding: 18px;
+            }
+
+            .meter-card {
+                padding: 20px;
+            }
+
+            .meter-reading {
+                font-size: 27px;
+            }
+
+            .dashboard-notice {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('dashboard') }}">Умный счётчик</a>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}">Главная</a>
+            <a href="{{ url_for('readings') }}">Показания</a>
+            <a href="{{ url_for('logout') }}">Выйти</a>
+        </nav>
+    </header>
+
+    <main class="container dashboard">
+
+        <!-- Приветствие пользователя -->
+
+        <section class="welcome">
+            <div class="welcome-profile">
+
+                <div class="profile-avatar">
+                    {% if user["full_name"] %}
+                        {{ user["full_name"][0] | upper }}
+                    {% else %}
+                        У
+                    {% endif %}
+                </div>
+
+                <div class="welcome-info">
+                    <p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p>
+
+                    <h1>
+                        Здравствуйте,
+                        <span class="user-name">{{ user["full_name"] }}</span>
+                    </h1>
+
+                    {% if user["role"] == "employee" %}
+                        <p>
+                            Управление приборами учёта
+                            и контроль данных жильцов.
+                        </p>
+
+                        <span class="profile-badge employee-badge">
+                            Сотрудник управляющей компании
+                        </span>
+                    {% else %}
+                        <p>
+                            Информация о приборах учёта,
+                            показаниях и расходе ресурсов.
+                        </p>
+
+                        <span class="profile-badge resident-badge">
+                            Личный кабинет жильца
+                        </span>
+                    {% endif %}
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Сводная информация -->
+
+        {% set ns = namespace(meters=0, submitted=0) %}
+
+        {% for item in meter_data %}
+            {% set ns.meters = ns.meters + 1 %}
+
+            {% if item.latest %}
+                {% set ns.submitted = ns.submitted + 1 %}
+            {% endif %}
+        {% endfor %}
+
+        <section class="summary-grid">
+
+            <article class="summary-card">
+                <div class="summary-label">Приборы учёта</div>
+                <div class="summary-number">{{ ns.meters }}</div>
+                <div class="summary-caption">
+                    Всего подключено к системе
+                </div>
+            </article>
+
+            <article class="summary-card">
+                <div class="summary-label">Переданы показания</div>
+                <div class="summary-number">{{ ns.submitted }}</div>
+                <div class="summary-caption">
+                    Приборов с сохранёнными данными
+                </div>
+            </article>
+
+            <article class="summary-card">
+                <div class="summary-label">Ожидают показаний</div>
+                <div class="summary-number">{{ ns.meters - ns.submitted }}</div>
+                <div class="summary-caption">
+                    Без сохранённых показаний
+                </div>
+            </article>
+
+        </section>
+
+        <!-- Карточки приборов -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading dashboard-heading">
+                <div>
+                    <h2>Приборы учёта</h2>
+                    <p>Последние показания и расход ресурсов</p>
+                </div>
+
+                <a class="button button-secondary"
+                   href="{{ url_for('readings') }}">
+                    История показаний
+                </a>
+            </div>
+
+            <div class="meter-grid">
+
+                {% for item in meter_data %}
+
+                    <article class="meter-card">
+
+                        <p class="eyebrow">
+                            {{ item.meter["meter_number"] }}
+                        </p>
+
+                        <h3>{{ item.meter["resource_type"] }}</h3>
+
+                        {% if user["role"] == "employee" %}
+                            <p class="muted">
+                                Квартира №
+                                {{ item.meter["apartment_number"] }}
+                            </p>
+                        {% endif %}
+
+                        <div class="meter-reading">
+                            {% if item.latest %}
+                                {{ item.latest["value"] }}
+                            {% else %}
+                                —
+                            {% endif %}
+
+                            <span>{{ item.meter["unit"] }}</span>
+                        </div>
+
+                        <div class="meter-date">
+                            {% if item.latest %}
+                                Последнее показание:
+                                {{ item.latest["reading_date"] }}
+                            {% else %}
+                                Показания ещё не передавались
+                            {% endif %}
+                        </div>
+
+                        <div class="consumption-box">
+
+                            <div class="consumption-title">
+                                Расход с предыдущего показания
+                            </div>
+
+                            {% if item.consumption is not none %}
+                                <div class="consumption-number">
+                                    {{ item.consumption }}
+                                    {{ item.meter["unit"] }}
+                                </div>
+                            {% else %}
+                                <div class="consumption-empty">
+                                    Для расчёта необходимо
+                                    минимум два показания.
+                                </div>
+                            {% endif %}
+
+                        </div>
+
+                        <div class="meter-footer">
+                            <span class="meter-status">
+                                <span class="status-dot"></span>
+
+                                {% if item.latest %}
+                                    Данные сохранены
+                                {% else %}
+                                    Нет данных
+                                {% endif %}
+                            </span>
+                        </div>
+
+                    </article>
+
+                {% else %}
+
+                    <div class="no-meters">
+                        Приборы учёта не найдены.
+                    </div>
+
+                {% endfor %}
+
+            </div>
+        </section>
+
+
+<!-- График потребления ресурсов -->
+<section class="chart-panel">
+    <div class="chart-header">
+        <div>
+            <span class="chart-eyebrow">АНАЛИТИКА</span>
+            <h2>Динамика потребления</h2>
+            <p>Расход ресурсов по сохранённым показаниям</p>
+        </div>
+        <div class="chart-icon">↗</div>
+    </div>
+
+    {% if chart_data.labels and chart_data.datasets %}
+        <div class="chart-container">
+            <canvas id="consumptionChart"></canvas>
+        </div>
+    {% else %}
+        <div class="chart-empty">
+            <div class="chart-empty-icon">⌁</div>
+            <h3>Пока недостаточно данных</h3>
+            <p>
+                Для отображения графика необходимо внести
+                минимум два показания одного прибора.
+            </p>
+            <a href="{{ url_for('readings') }}" class="chart-link">
+                Передать показания →
+            </a>
+        </div>
+    {% endif %}
+</section>
+
+
+
+        <!-- Блок передачи показаний жильцу -->
+
+        {% if user["role"] == "resident" %}
+
+            <section class="dashboard-notice">
+                <h2>Передача показаний</h2>
+
+                <p>
+                    Вносите актуальные значения приборов учёта.
+                    Все переданные данные сохраняются в системе,
+                    а расход рассчитывается на основе предыдущих показаний.
+                </p>
+
+                <div class="dashboard-actions">
+                    <a class="button" href="{{ url_for('readings') }}">
+                        Передать показания
+                    </a>
+
+                    <a class="button button-secondary"
+                       href="{{ url_for('readings') }}">
+                        Посмотреть историю
+                    </a>
+                </div>
+            </section>
+
+        {% endif %}
+
+    </main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{% if chart_data.labels and chart_data.datasets %}
+<script>
+const chartData = {{ chart_data | tojson }};
+
+const canvas = document.getElementById("consumptionChart");
+
+if (canvas && typeof Chart !== "undefined") {
+    new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: chartData.labels,
+            datasets: chartData.datasets.map((dataset, index) => {
+                const palette = [
+                    "#718574",
+                    "#c19b72",
+                    "#8996a0"
+                ];
+
+                return {
+                    label: dataset.label,
+                    data: dataset.data,
+                    borderColor: palette[index % palette.length],
+                    backgroundColor: palette[index % palette.length],
+                    borderWidth: 2.5,
+                    tension: 0.35,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBorderWidth: 2,
+                    pointBackgroundColor: "#ffffff",
+                    fill: false,
+                    spanGaps: false
+                };
+            })
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                intersect: false,
+                mode: "index"
+            },
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const resource = context.dataset.label;
+                            const unit = resource === "Тепло"
+                                ? "Гкал"
+                                : "м³";
+
+                            return resource + ": " +
+                                context.parsed.y + " " + unit;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Расход за период"
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: "Дата показания"
+                    }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endif %}
+
+</body>
+</html>
+

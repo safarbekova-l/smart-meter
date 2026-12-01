@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Умный счётчик{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-content">
+            <a class="logo" href="{{ url_for('dashboard') }}">Умный счётчик</a>
+            {% if session.get('user_id') %}
+            <nav>
+                <a href="{{ url_for('dashboard') }}">Главная</a>
+                <a href="{{ url_for('readings') }}">Показания</a>
+                <a href="{{ url_for('logout') }}">Выйти</a>
+            </nav>
+            {% endif %}
+        </div>
+    </header>
+    <main class="container page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+        <div class="container">
+            Информационная система «Умный счётчик» · ЖКХ
+        </div>
+    </footer>
+</body>
+</html>
