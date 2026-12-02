@@ -119,7 +119,7 @@ def init_db():
                (full_name, username, password_hash, role, apartment_id)
                VALUES (?, ?, ?, ?, ?)""",
             (
-                "Иванов Иван Иванович",
+                "Сафарбекова Лейла Назимовна",
                 "resident",
                 generate_password_hash("Leila123"),
                 "resident",
